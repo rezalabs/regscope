@@ -1,0 +1,64 @@
+name: Release
+run-name: Release ${{ github.sha }}
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-tag:
+    name: Check tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate tag, branch, and metadata
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG##*/}"
+          version="${version#v}"
+          if ! grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$' <<< "$version"; then
+            echo "::error::Tag $TAG is not vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N"
+            exit 1
+          fi
+          tag_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.type)"
+          if [ "$tag_type" != "tag" ]; then
+            echo "::error::Tag $TAG is lightweight; release tags are annotated"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag $TAG points to a commit that is not on main"
+            exit 1
+          fi
+          manifest_version="$(node -p "require('./package.json').version")"
+          if [ "$manifest_version" != "$version" ]; then
+            echo "::error::package.json version $manifest_version does not match tag $TAG"
+            exit 1
+          fi
+          if ! grep -Fq "## [$version] - " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no dated section for $version"
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: check-tag
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint cannot parse $/ yet (rhysd/actionlint#711)
+    permissions:
+      contents: read
+      actions: read # passed to the CI workflow's zizmor job

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.pi/
+.claude/
+.biome/
+*.tgz
+
+# Environment
+.env
+.env.*
+
+# Editor
+.idea/
+.vscode/
+*.sublime-*

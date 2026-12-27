@@ -1,0 +1,71 @@
+{
+	"name": "regscope",
+	"version": "1.0.0",
+	"description": "Parse, reconstruct, inspect, and fix JavaScript regular expressions with ReDoS detection, severity scoring, and auto-fix",
+	"private": true,
+	"license": "MIT",
+	"author": {
+		"name": "RezaLabs",
+		"url": "https://rezalabs.com"
+	},
+	"type": "module",
+	"main": "./dist/index.js",
+	"module": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"bin"
+	],
+	"bin": {
+		"regscope": "bin/regscope.js"
+	},
+	"scripts": {
+		"benchmark": "node benchmark/inspect.js",
+		"compile": "npm run clean && tsc",
+		"clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+		"format": "biome format --write",
+		"knip": "knip --strict",
+		"lint": "biome check",
+		"lint:fix": "biome check --write --unsafe",
+		"prepare": "npm run compile",
+		"test": "node --import tsx --test test/*.test.ts",
+		"test:watch": "node --import tsx --test --watch test/*.test.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.15",
+		"@types/node": "^22.0.0",
+		"knip": "^5.0.0",
+		"tsx": "^4.22.3",
+		"typescript": "^5.7.0"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"keywords": [
+		"ast",
+		"catastrophic-backtracking",
+		"inspect",
+		"parser",
+		"redos",
+		"regex",
+		"regexp",
+		"regular-expression",
+		"safe-regex",
+		"security",
+		"tokenizer"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/rezalabs/regscope.git"
+	},
+	"homepage": "https://github.com/rezalabs/regscope#readme",
+	"funding": "https://ko-fi.com/rezalabs",
+	"sideEffects": false
+}
