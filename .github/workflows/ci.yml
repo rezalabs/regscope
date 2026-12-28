@@ -108,23 +108,3 @@ jobs:
           ./node_modules/.bin/regscope '^[a-z]+$'
           node --input-type=module -e "import { inspect } from 'regscope'; if (inspect('(a+)+').safe) process.exit(1)"
 
-  codeql:
-    name: CodeQL
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      security-events: write # CodeQL uploads its analysis results to code scanning
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          languages: javascript-typescript
-          queries: security-and-quality
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-      - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

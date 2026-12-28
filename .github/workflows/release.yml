@@ -62,4 +62,3 @@ jobs:
     permissions:
       contents: read
       actions: read # passed to the CI workflow's zizmor job
-      security-events: write # passed to the CI workflow's CodeQL job
