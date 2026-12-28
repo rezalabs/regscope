@@ -15,9 +15,9 @@ allow-git=root
 Install the tagged release in your project, then verify the installed CLI.
 
 ```sh
-npm install 'git+https://github.com/rezalabs/regscope.git#v1.0.0'
+npm install 'git+https://github.com/rezalabs/regscope.git#v1.0.1'
 npx --no-install regscope --version
-# 1.0.0
+# 1.0.1
 ```
 
 Installation runs the package's `prepare` script, which builds the JavaScript, source maps, and TypeScript declarations during install. Commit your project's lockfile to keep the resolved Git commit pinned.
