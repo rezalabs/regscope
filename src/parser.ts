@@ -114,6 +114,41 @@ export function modeFromFlags(flags = ""): PatternMode {
 	return "annexB";
 }
 
+/** Whether the host engine accepts modifier groups such as `(?i:...)`. */
+const HOST_SUPPORTS_MODIFIER_GROUPS = (() => {
+	try {
+		// biome-ignore lint/complexity/useRegexLiterals: older engines reject the literal at parse time
+		new RegExp("(?i:a)");
+		return true;
+	} catch {
+		return false;
+	}
+})();
+
+/** Validates the flags part of a modifier group against the engine grammar. */
+function validateModifierFlags(
+	pattern: string,
+	flags: string,
+	position: number,
+): void {
+	const firstDash = flags.indexOf("-");
+	if (firstDash !== -1 && flags.indexOf("-", firstDash + 1) !== -1) {
+		throw new ParseError(pattern, "Multiple dashes in flag group", position);
+	}
+	const additions = firstDash === -1 ? flags : flags.slice(0, firstDash);
+	const removals = firstDash === -1 ? "" : flags.slice(firstDash + 1);
+	if (additions.length + removals.length === 0) {
+		throw new ParseError(pattern, "Invalid flag group", position);
+	}
+	const seen = new Set<string>();
+	for (const flag of additions + removals) {
+		if (seen.has(flag)) {
+			throw new ParseError(pattern, "Repeated flag in flag group", position);
+		}
+		seen.add(flag);
+	}
+}
+
 // ── Escape resolution ─────────────────────────────────────────────────────
 
 const SIMPLE_ESCAPES: Record<string, number> = {
@@ -223,6 +258,7 @@ export function tokenize(pattern: string, flags = ""): RootNode {
 	}[] = [];
 	const nameToIndex = new Map<string, number>();
 	let groupCount = 0;
+	const modifierGroupPrefixes: { start: number; end: number }[] = [];
 
 	function peek(offset = 0): string | undefined {
 		return chars[pos + offset];
@@ -971,6 +1007,14 @@ export function tokenize(pattern: string, flags = ""): RootNode {
 							throw new ParseError(pattern, "Invalid group", pos);
 						}
 						advance();
+						validateModifierFlags(pattern, flagStr, pos);
+						if (!HOST_SUPPORTS_MODIFIER_GROUPS) {
+							const start = offsets[col - 1]!;
+							modifierGroupPrefixes.push({
+								start,
+								end: start + flagStr.length + 3,
+							});
+						}
 						group.modifiers = flagStr;
 					} else {
 						throw new ParseError(
@@ -1161,7 +1205,31 @@ export function tokenize(pattern: string, flags = ""): RootNode {
 	// The host engine is the acceptance oracle for JavaScript syntax. Compiling
 	// here does not execute the pattern; it closes any acceptance gap left by the
 	// handwritten grammar while preserving its more specific parse errors.
-	new RegExp(pattern, flags);
+	if (modifierGroupPrefixes.length === 0) {
+		new RegExp(pattern, flags);
+		return root;
+	}
+	// Runtimes whose engine predates modifier groups cannot compile them. Their
+	// syntax was validated above, so validate the rest of the pattern with each
+	// modifier group replaced by a noncapturing group.
+	modifierGroupPrefixes.sort((a, b) => a.start - b.start);
+	let validationPattern = "";
+	let cursor = 0;
+	for (const { start, end } of modifierGroupPrefixes) {
+		validationPattern += `${pattern.slice(cursor, start)}(?:`;
+		cursor = end;
+	}
+	validationPattern += pattern.slice(cursor);
+	try {
+		new RegExp(validationPattern, flags);
+	} catch (err) {
+		if (!(err instanceof SyntaxError)) throw err;
+		const marker = "/: ";
+		const at = err.message.lastIndexOf(marker);
+		const reason =
+			at === -1 ? err.message : err.message.slice(at + marker.length);
+		throw new ParseError(pattern, reason);
+	}
 
 	return root;
 }

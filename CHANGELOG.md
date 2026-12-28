@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Parse modifier groups such as `(?i:...)` on Node.js 22, whose engine does not support the syntax.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

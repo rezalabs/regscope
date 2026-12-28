@@ -682,9 +682,27 @@ describe("Parser; groups", () => {
 	});
 
 	it("matches engine acceptance for modifier groups", () => {
-		for (const pattern of ["(?i:a)", "(?-i:a)", "(?i-:a)"]) {
-			assert.doesNotThrow(() => new RegExp(pattern));
-			assert.doesNotThrow(() => tokenize(pattern));
+		const hostSupportsModifiers = (() => {
+			try {
+				// biome-ignore lint/complexity/useRegexLiterals: older engines reject the literal at parse time
+				new RegExp("(?i:a)");
+				return true;
+			} catch {
+				return false;
+			}
+		})();
+		for (const pattern of [
+			"(?i:a)",
+			"(?-i:a)",
+			"(?i-:a)",
+			"(?im-s:a)",
+			"(?-im:a)",
+			"(?i-m:a)",
+		]) {
+			if (hostSupportsModifiers) {
+				assert.doesNotThrow(() => new RegExp(pattern), pattern);
+			}
+			assert.doesNotThrow(() => tokenize(pattern), pattern);
 		}
 		for (const pattern of [
 			"(?i)",
@@ -692,9 +710,15 @@ describe("Parser; groups", () => {
 			"(?i-i:a)",
 			"(?i--s:a)",
 			"(?iX:a)",
+			"(?-:a)",
+			"(?ims-ims:a)",
+			"(?i-i-s:a)",
+			"(?i-m-i:a)",
 		]) {
-			assert.throws(() => new RegExp(pattern));
-			assert.throws(() => tokenize(pattern));
+			if (hostSupportsModifiers) {
+				assert.throws(() => new RegExp(pattern), pattern);
+			}
+			assert.throws(() => tokenize(pattern), pattern);
 		}
 	});
 
